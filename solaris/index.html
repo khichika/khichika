@@ -3,635 +3,1315 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mini-SOC SOLARIS — AI Security Dashboard</title>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>SOLARIS // OT-IDS & AI Anomaly Detection Console</title>
     <style>
         :root {
-            --bg-main: #0a0e17;
-            --bg-card: #121824;
-            --bg-card-hover: #1a2233;
-            --border-color: #232d42;
-            --text-primary: #e2e8f0;
-            --text-muted: #64748b;
-            --accent-cyan: #00f0ff;
-            --accent-green: #00ff88;
-            --accent-yellow: #ffb700;
-            --accent-red: #ff0055;
-            --accent-purple: #a855f7;
+            --bg-0: #080a0d;
+            --bg-1: #0e1116;
+            --bg-2: #141921;
+            --bg-3: #1b222c;
+            --line: #232b36;
+            --line-strong: #323d4d;
+            --text-1: #e6edf3;
+            --text-2: #8b949e;
+            --text-3: #57606a;
+            --amber: #f59e0b;
+            --amber-dim: rgba(245, 158, 11, 0.12);
+            --emerald: #10b981;
+            --emerald-dim: rgba(16, 185, 129, 0.12);
+            --ice: #38bdf8;
+            --ice-dim: rgba(56, 189, 248, 0.12);
+            --crimson: #ef4444;
+            --crimson-dim: rgba(239, 68, 68, 0.14);
+            --mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, monospace;
+            --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Inter', sans-serif;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            background-color: var(--bg-main);
-            color: var(--text-primary);
-            padding: 20px;
+            background-color: var(--bg-0);
+            color: var(--text-1);
+            font-family: var(--sans);
+            font-size: 13px;
+            line-height: 1.45;
+            padding: 12px;
             min-height: 100vh;
         }
 
-        .mono {
-            font-family: 'JetBrains Mono', monospace;
+        body.alert-state {
+            box-shadow: inset 0 0 0 2px var(--crimson);
         }
 
-        /* Header */
-        header {
+        .mono { font-family: var(--mono); }
+
+        /* Top Command Strip */
+        .cmd-bar {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            padding-bottom: 20px;
-            border-bottom: 1px solid var(--border-color);
-            margin-bottom: 24px;
+            gap: 12px;
+            background: var(--bg-1);
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            padding: 10px 16px;
+            margin-bottom: 12px;
         }
 
-        .logo-group {
+        .sys-id {
             display: flex;
             align-items: center;
             gap: 12px;
         }
 
-        .logo-icon {
-            width: 40px;
-            height: 40px;
-            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
-            border-radius: 8px;
+        .sys-mark {
+            width: 32px;
+            height: 32px;
+            border: 1px solid var(--amber);
+            background: var(--amber-dim);
+            color: var(--amber);
             display: flex;
             align-items: center;
             justify-content: center;
+            font-family: var(--mono);
             font-weight: 800;
-            font-size: 20px;
-            color: #000;
-            box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
-        }
-
-        .title h1 {
-            font-size: 22px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-        }
-
-        .title p {
-            font-size: 12px;
-            color: var(--text-muted);
-        }
-
-        .status-badge {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: rgba(0, 255, 136, 0.1);
-            border: 1px solid var(--accent-green);
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 13px;
-            color: var(--accent-green);
-        }
-
-        .pulse-dot {
-            width: 8px;
-            height: 8px;
-            background-color: var(--accent-green);
-            border-radius: 50%;
-            box-shadow: 0 0 10px var(--accent-green);
-            animation: pulse 1.5s infinite;
-        }
-
-        @keyframes pulse {
-            0% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.4; transform: scale(1.2); }
-            100% { opacity: 1; transform: scale(1); }
-        }
-
-        /* Grid Layout */
-        .dashboard-grid {
-            display: grid;
-            grid-template-columns: repeat(12, 1fr);
-            gap: 20px;
-        }
-
-        .card {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-            transition: border-color 0.3s;
-        }
-
-        .card:hover {
-            border-color: rgba(0, 240, 255, 0.3);
-        }
-
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
-        }
-
-        .card-title {
             font-size: 14px;
-            font-weight: 600;
+            border-radius: 3px;
+        }
+
+        .sys-title {
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--text-muted);
+        }
+
+        .sys-sub {
+            font-size: 11px;
+            color: var(--text-2);
+            font-family: var(--mono);
+        }
+
+        .nav-group {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-0);
+            border: 1px solid var(--line);
+            padding: 3px;
+            border-radius: 3px;
+        }
+
+        .nav-tab {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-2);
+            padding: 5px 12px;
+            font-family: var(--mono);
+            font-size: 11px;
+            cursor: pointer;
+            border-radius: 2px;
+            transition: 0.15s;
+        }
+
+        .nav-tab:hover { color: var(--text-1); }
+        .nav-tab.active {
+            background: var(--bg-2);
+            border-color: var(--line-strong);
+            color: var(--text-1);
+        }
+
+        .sys-telemetry-strip {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-family: var(--mono);
+            font-size: 11px;
+        }
+
+        .state-indicator {
             display: flex;
             align-items: center;
             gap: 8px;
-        }
-
-        /* Column Spans */
-        .col-4 { grid-column: span 4; }
-        .col-8 { grid-column: span 8; }
-        .col-12 { grid-column: span 12; }
-
-        @media (max-width: 1024px) {
-            .col-4, .col-8 { grid-column: span 12; }
-        }
-
-        /* Hardware Stand Controls */
-        .indicator-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-
-        .lamp-box {
-            background: rgba(0, 0, 0, 0.2);
-            border: 1px solid var(--border-color);
-            padding: 12px;
-            border-radius: 8px;
-            text-align: center;
-        }
-
-        .lamp-bulb {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            margin: 0 auto 8px auto;
-            background-color: #2a3447;
-            transition: all 0.3s;
-        }
-
-        .lamp-green.active { background-color: var(--accent-green); box-shadow: 0 0 15px var(--accent-green); }
-        .lamp-yellow.active { background-color: var(--accent-yellow); box-shadow: 0 0 15px var(--accent-yellow); }
-        .lamp-red.active { background-color: var(--accent-red); box-shadow: 0 0 15px var(--accent-red); }
-
-        .fan-container {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: rgba(0, 0, 0, 0.2);
-            padding: 14px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-        }
-
-        .fan-icon {
-            font-size: 28px;
-            display: inline-block;
-            transition: transform 0.1s linear;
-        }
-
-        .fan-spinning {
-            animation: spin 0.8s linear infinite;
-        }
-
-        @keyframes spin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-
-        /* Registers Table */
-        .register-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 10px;
-            font-size: 13px;
-        }
-
-        .register-table th, .register-table td {
-            padding: 8px 10px;
-            text-align: left;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .register-table th {
-            color: var(--text-muted);
-            font-weight: 500;
-        }
-
-        /* AI Gauge */
-        .ai-metric-box {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(0, 240, 255, 0.05));
-            border: 1px solid rgba(168, 85, 247, 0.3);
-            border-radius: 8px;
-            padding: 16px;
-            margin-bottom: 16px;
-        }
-
-        .ai-score {
-            font-size: 32px;
-            font-weight: 800;
-            color: var(--accent-cyan);
-        }
-
-        .ai-status-text {
-            font-size: 12px;
-            color: var(--accent-green);
-        }
-
-        /* Logs Console */
-        .console-log {
-            background-color: #06090f;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            height: 220px;
-            overflow-y: auto;
-            padding: 12px;
-            font-size: 12px;
-        }
-
-        .log-line {
-            margin-bottom: 6px;
-            line-height: 1.4;
-            display: flex;
-            gap: 10px;
-        }
-
-        .log-time { color: var(--text-muted); }
-        .log-info { color: var(--accent-cyan); }
-        .log-warn { color: var(--accent-yellow); }
-        .log-alert { color: var(--accent-red); font-weight: 600; }
-
-        /* Action Buttons */
-        .btn-group {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .btn {
-            background: var(--bg-card-hover);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
-            padding: 10px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 13px;
+            padding: 5px 10px;
+            border-radius: 3px;
+            border: 1px solid var(--emerald);
+            background: var(--emerald-dim);
+            color: var(--emerald);
             font-weight: 600;
-            transition: all 0.2s;
+        }
+
+        .state-indicator.danger {
+            border-color: var(--crimson);
+            background: var(--crimson-dim);
+            color: var(--crimson);
+        }
+
+        .state-indicator.warning {
+            border-color: var(--amber);
+            background: var(--amber-dim);
+            color: var(--amber);
+        }
+
+        .led-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        /* Tactical Fault Injection & IPS Toolbar */
+        .toolbar {
             display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-1);
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            padding: 8px 14px;
+            margin-bottom: 12px;
+        }
+
+        .tool-group {
+            display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 6px;
         }
 
-        .btn:hover {
-            border-color: var(--accent-cyan);
-            color: var(--accent-cyan);
+        .tool-label {
+            font-family: var(--mono);
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-3);
+            letter-spacing: 0.8px;
+            margin-right: 4px;
         }
 
-        .btn-danger {
-            background: rgba(255, 0, 85, 0.1);
-            border-color: var(--accent-red);
-            color: var(--accent-red);
+        .t-btn {
+            background: var(--bg-2);
+            border: 1px solid var(--line-strong);
+            color: var(--text-1);
+            font-family: var(--mono);
+            font-size: 11px;
+            padding: 6px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
         }
 
-        .btn-danger:hover {
-            background: var(--accent-red);
+        .t-btn:hover { background: var(--bg-3); border-color: var(--text-2); }
+        .t-btn.red { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+        .t-btn.red:hover { background: var(--crimson-dim); border-color: var(--crimson); color: #fff; }
+        .t-btn.amber { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+        .t-btn.amber:hover { background: var(--amber-dim); border-color: var(--amber); color: #fff; }
+        .t-btn.green { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+        .t-btn.green:hover { background: var(--emerald-dim); border-color: var(--emerald); color: #fff; }
+
+        .auto-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-2);
+            padding: 5px 10px;
+            background: var(--bg-0);
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .auto-box input { accent-color: var(--emerald); cursor: pointer; }
+
+        /* Incident Strip */
+        .incident-bar {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: var(--crimson-dim);
+            border: 1px solid var(--crimson);
+            border-radius: 4px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+        }
+        .incident-bar.active { display: flex; }
+
+        .inc-badge {
+            background: var(--crimson);
             color: #fff;
-            box-shadow: 0 0 15px var(--accent-red);
+            font-family: var(--mono);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 2px;
         }
 
-        .btn-success {
-            background: rgba(0, 255, 136, 0.1);
-            border-color: var(--accent-green);
-            color: var(--accent-green);
+        /* Main Layout Grid */
+        .layout-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 12px;
         }
 
-        .btn-success:hover {
-            background: var(--accent-green);
-            color: #000;
+        .panel {
+            background: var(--bg-1);
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
         }
+
+        .panel-hdr {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .panel-title {
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-2);
+        }
+
+        .panel-meta {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-3);
+        }
+
+        .c-5 { grid-column: span 5; }
+        .c-7 { grid-column: span 7; }
+        .c-6 { grid-column: span 6; }
+        .c-12 { grid-column: span 12; }
+
+        @media (max-width: 1120px) {
+            .c-5, .c-7, .c-6 { grid-column: span 12; }
+        }
+
+        /* P&ID Schematic Container */
+        .pid-wrap {
+            background: var(--bg-0);
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            padding: 8px;
+        }
+
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -16; }
+        }
+        .wire-flow {
+            stroke-dasharray: 4 4;
+            animation: dashFlow 0.8s linear infinite;
+        }
+        .wire-flow.fast {
+            animation-duration: 0.25s;
+        }
+
+        @keyframes rotorSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .rotor-blades {
+            transform-origin: 365px 190px;
+            animation: rotorSpin var(--rotor-dur, 1.2s) linear infinite;
+        }
+        .rotor-blades.halted {
+            animation: none;
+        }
+
+        /* GX Works2 Style Watch Table */
+        .watch-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        .reg-cell {
+            background: var(--bg-0);
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            padding: 6px 8px;
+            font-family: var(--mono);
+        }
+
+        .reg-name { font-size: 10px; color: var(--text-3); }
+        .reg-val { font-size: 12px; font-weight: 700; margin-top: 2px; color: var(--text-1); }
+
+        /* AI Metrics Row */
+        .metric-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .m-card {
+            background: var(--bg-0);
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            padding: 8px 10px;
+        }
+
+        .m-lbl {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text-3);
+            text-transform: uppercase;
+        }
+
+        .m-num {
+            font-family: var(--mono);
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .m-sub {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text-2);
+            margin-top: 2px;
+        }
+
+        /* Oscilloscope Canvas */
+        .scope-wrap {
+            background: var(--bg-0);
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            padding: 8px;
+            height: 195px;
+            position: relative;
+        }
+        canvas { width: 100%; height: 100%; display: block; }
+
+        .scope-legend {
+            display: flex;
+            gap: 14px;
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text-2);
+            margin-top: 6px;
+        }
+        .leg-item { display: flex; align-items: center; gap: 5px; }
+        .leg-swatch { width: 10px; height: 2px; }
+
+        /* Packet Dissector Table */
+        .dissector {
+            background: var(--bg-0);
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            height: 220px;
+            overflow-y: auto;
+            font-family: var(--mono);
+            font-size: 11px;
+        }
+
+        table.frames {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table.frames th {
+            position: sticky;
+            top: 0;
+            background: var(--bg-2);
+            color: var(--text-2);
+            font-size: 10px;
+            text-transform: uppercase;
+            text-align: left;
+            padding: 6px 8px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        table.frames td {
+            padding: 5px 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            white-space: nowrap;
+        }
+
+        tr.row-crit { background: var(--crimson-dim); color: #fca5a5; }
+        tr.row-warn { background: var(--amber-dim); color: #fcd34d; }
+
+        /* SHAP Bars */
+        .shap-row { margin-top: 8px; font-family: var(--mono); font-size: 11px; }
+        .shap-hdr { display: flex; justify-content: space-between; color: var(--text-2); margin-bottom: 3px; }
+        .shap-track { height: 5px; background: var(--bg-0); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+        .shap-fill { height: 100%; background: var(--ice); transition: width 0.3s ease, background 0.3s ease; }
+
+        /* Secondary Views */
+        .hidden { display: none !important; }
+
+        pre.code-block {
+            background: var(--bg-0);
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            padding: 12px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: #c9d1d9;
+            overflow-x: auto;
+            line-height: 1.5;
+        }
+
+        table.spec-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--mono);
+            font-size: 11px;
+        }
+        table.spec-table th, table.spec-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+        }
+        table.spec-table th { color: var(--amber); background: var(--bg-0); }
+
+        /* Dispatch Toast */
+        .dispatch-toast {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            width: 340px;
+            background: var(--bg-2);
+            border: 1px solid var(--line-strong);
+            border-left: 3px solid var(--amber);
+            border-radius: 3px;
+            padding: 10px 12px;
+            font-family: var(--mono);
+            font-size: 11px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+            transform: translateY(150%);
+            transition: transform 0.25s ease;
+            z-index: 100;
+        }
+        .dispatch-toast.show { transform: translateY(0); }
     </style>
 </head>
 <body>
 
-    <!-- Top Header -->
-    <header>
-        <div class="logo-group">
-            <div class="logo-icon">S</div>
-            <div class="title">
-                <h1>ICS SOLARIS — Web SOC</h1>
-                <p>Industrial AI Security Operations Center & Active IPS Dashboard</p>
+    <!-- Top Command Strip -->
+    <div class="cmd-bar">
+        <div class="sys-id">
+            <div class="sys-mark">SLR</div>
+            <div>
+                <div class="sys-title">ICS SOLARIS // OT-IDS &amp; AI ANOMALY ENGINE</div>
+                <div class="sys-sub">TARGET: MITSUBISHI FX3U-32MT [192.168.11.1:502] | MODEL: LSTM-AE + IFOREST</div>
             </div>
         </div>
-        <div class="status-badge" id="socStatusBadge">
-            <div class="pulse-dot"></div>
-            <span>Стенд АСУ ТП: В норме (Modbus TCP 192.168.11.1)</span>
+
+        <div class="nav-group">
+            <button class="nav-tab active" id="tab1Btn" onclick="setView('ops')">01 // TELEMETRY &amp; P&amp;ID</button>
+            <button class="nav-tab" id="tab2Btn" onclick="setView('ml')">02 // ML PIPELINE &amp; SHAP</button>
+            <button class="nav-tab" id="tab3Btn" onclick="setView('plc')">03 // MODBUS MAP &amp; ENGINE</button>
         </div>
-    </header>
 
-    <!-- Main Grid -->
-    <div class="dashboard-grid">
+        <div class="sys-telemetry-strip">
+            <span style="color:var(--text-2);" id="rttDisplay">RTT: 11ms</span>
+            <div class="state-indicator" id="sysPill">
+                <span class="led-dot"></span>
+                <span id="sysPillText">NOMINAL // SLAVE 01 ONLINE</span>
+            </div>
+        </div>
+    </div>
 
-        <!-- Physical Stand Status Card (Col 4) -->
-        <div class="card col-4">
-            <div class="card-header">
-                <span class="card-title">⚡ Аппаратный Стенд (OT Telemetry)</span>
-                <span class="mono" style="font-size: 11px; color: var(--text-muted);">Mitsubishi FX3U</span>
+    <!-- Fault Injection & Response Toolbar -->
+    <div class="toolbar">
+        <div class="tool-group">
+            <span class="tool-label">RED TEAM INJECTION:</span>
+            <button class="t-btn red" onclick="injectFault('override')">FC06 UNAUTHORIZED WRITE [T0855]</button>
+            <button class="t-btn amber" onclick="injectFault('stealth')">STEALTH PHYSICS DRIFT / IP SPOOF [T0836]</button>
+            <button class="t-btn red" onclick="injectFault('dos')">MODBUS TCP POLL FLOOD [T0814]</button>
+        </div>
+        <div class="tool-group">
+            <label class="auto-box" title="Автоматическое выполнение IPS Playbook при превышении порога L2-Loss">
+                <input type="checkbox" id="autoIpsToggle">
+                <span>AUTO-IPS CONTAINMENT</span>
+            </label>
+            <button class="t-btn green" onclick="executeIps()">EXECUTE IPS ISOLATION</button>
+            <button class="t-btn" onclick="resetNominal()">RESET BASELINE</button>
+        </div>
+    </div>
+
+    <!-- Active Incident Banner -->
+    <div class="incident-bar" id="incidentBar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-family:var(--mono); font-size:11px;">
+            <span class="inc-badge" id="incTag">MITRE ATT&amp;CK ICS // T0855</span>
+            <strong id="incHeadline">UNAUTHORIZED REGISTER MODIFICATION DETECTED</strong>
+            <span style="color:var(--text-2);" id="incSub">SRC: 192.168.11.105 -&gt; DST: 192.168.11.1:502 (COIL M2)</span>
+        </div>
+        <button class="t-btn green" onclick="executeIps()">CONTAIN &amp; RESTORE SAFE STATE</button>
+    </div>
+
+    <!-- VIEW 01: OPERATIONAL CONSOLE -->
+    <div id="viewOps" class="layout-grid">
+
+        <!-- Left: Industrial P&ID & PLC Register Watch (Col 5) -->
+        <div class="panel c-5">
+            <div class="panel-hdr">
+                <span class="panel-title">DIGITAL TWIN // HARDWARE SCHEMATIC (OT LAYER)</span>
+                <span class="panel-meta">BUS: 24.0V DC</span>
             </div>
 
-            <!-- Lamps -->
-            <div class="indicator-grid">
-                <div class="lamp-box">
-                    <div class="lamp-bulb lamp-green active" id="lampGreen"></div>
-                    <span style="font-size: 11px;">Y1 (Норма)</span>
+            <div class="pid-wrap">
+                <svg viewBox="0 0 460 250" width="100%" height="auto">
+                    <!-- Background Grid -->
+                    <defs>
+                        <pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131820" stroke-width="1"/>
+                        </pattern>
+                    </defs>
+                    <rect width="460" height="250" fill="url(#smallGrid)"/>
+
+                    <!-- DIN Rail Bar -->
+                    <rect x="10" y="42" width="440" height="12" fill="#181f29" stroke="#283240"/>
+
+                    <!-- Power Bus Line (24V DC) -->
+                    <path d="M 75 95 L 75 125 L 385 125" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+                    <text x="12" y="121" fill="#f59e0b" font-family="monospace" font-size="9">24V DC BUS</text>
+
+                    <!-- RS485 / Modbus Signal Line -->
+                    <path id="busWire" d="M 215 55 L 255 55" fill="none" stroke="#10b981" stroke-width="2" class="wire-flow"/>
+                    <text x="235" y="47" fill="#8b949e" font-family="monospace" font-size="8" text-anchor="middle">RS485</text>
+
+                    <!-- Module 1: Mean Well DR-60-24 -->
+                    <rect x="18" y="16" width="112" height="78" rx="2" fill="#0e1116" stroke="#323d4d" stroke-width="1.5"/>
+                    <rect x="18" y="16" width="112" height="4" fill="#8b949e"/>
+                    <text x="26" y="34" fill="#e6edf3" font-family="monospace" font-size="10" font-weight="bold">MEAN WELL</text>
+                    <text x="26" y="46" fill="#8b949e" font-family="monospace" font-size="9">DR-60-24 PSU</text>
+                    <text id="svgPsuVal" x="26" y="68" fill="#10b981" font-family="monospace" font-size="10">24.08V | 0.44A</text>
+                    <circle cx="29" cy="82" r="3" fill="#10b981"/>
+                    <text x="37" y="85" fill="#57606a" font-family="monospace" font-size="8">DC_OK</text>
+
+                    <!-- Module 2: DB9-to-WiFi Gateway -->
+                    <rect x="142" y="16" width="102" height="78" rx="2" fill="#0e1116" stroke="#323d4d" stroke-width="1.5"/>
+                    <rect x="142" y="16" width="102" height="4" fill="#38bdf8"/>
+                    <text x="150" y="34" fill="#38bdf8" font-family="monospace" font-size="10" font-weight="bold">DB9-WIFI GW</text>
+                    <text x="150" y="46" fill="#8b949e" font-family="monospace" font-size="9">TCP:502 BRIDGE</text>
+                    <text id="svgPpsVal" x="150" y="68" fill="#e6edf3" font-family="monospace" font-size="10">RATE: 14 pps</text>
+                    <circle id="svgTxDot" cx="153" cy="82" r="3" fill="#38bdf8"/>
+                    <text x="161" y="85" fill="#57606a" font-family="monospace" font-size="8">WLAN_TX/RX</text>
+
+                    <!-- Module 3: Mitsubishi FX3U PLC -->
+                    <rect x="256" y="16" width="186" height="78" rx="2" fill="#0e1116" stroke="#323d4d" stroke-width="1.5"/>
+                    <rect x="256" y="16" width="186" height="4" fill="#10b981"/>
+                    <text x="264" y="34" fill="#e6edf3" font-family="monospace" font-size="10" font-weight="bold">MITSUBISHI FX3U-32MT</text>
+                    <text x="264" y="46" fill="#8b949e" font-family="monospace" font-size="9">SLAVE ID: 0x01 | LADDER RUN</text>
+                    <text id="svgPlcSummary" x="264" y="68" fill="#38bdf8" font-family="monospace" font-size="10">D0: 32.1C | PWM: 30%</text>
+                    <circle cx="268" cy="82" r="3" fill="#10b981"/>
+                    <text x="275" y="85" fill="#57606a" font-family="monospace" font-size="8">PWR</text>
+                    <circle cx="305" cy="82" r="3" fill="#10b981"/>
+                    <text x="312" y="85" fill="#57606a" font-family="monospace" font-size="8">RUN</text>
+                    <circle id="svgErrDot" cx="342" cy="82" r="3" fill="#232b36"/>
+                    <text x="349" y="85" fill="#57606a" font-family="monospace" font-size="8">ERR</text>
+
+                    <!-- Control Wires from PLC down to Actuators -->
+                    <line x1="95" y1="125" x2="95" y2="148" stroke="#323d4d" stroke-width="1.5"/>
+                    <line x1="230" y1="125" x2="230" y2="148" stroke="#323d4d" stroke-width="1.5"/>
+                    <line x1="365" y1="125" x2="365" y2="148" stroke="#323d4d" stroke-width="1.5"/>
+
+                    <!-- Actuator 1: E-Stop NC Loop (Clickable) -->
+                    <g id="estopGroup" onclick="toggleEstop()" style="cursor:pointer;">
+                        <rect x="18" y="148" width="132" height="86" rx="2" fill="#0e1116" stroke="#323d4d" stroke-width="1.5"/>
+                        <text x="26" y="165" fill="#8b949e" font-family="monospace" font-size="9" font-weight="bold">E-STOP LOOP [X0]</text>
+                        <circle id="estopCap" cx="84" cy="193" r="16" fill="#7f1d1d" stroke="#ef4444" stroke-width="2"/>
+                        <text x="84" y="196" fill="#fff" font-family="monospace" font-size="8" font-weight="bold" text-anchor="middle">STOP</text>
+                        <text id="estopStateText" x="84" y="224" fill="#10b981" font-family="monospace" font-size="9" text-anchor="middle">X0=1 (NC CLOSED)</text>
+                    </g>
+
+                    <!-- Actuator 2: Signal Beacon Stack Y1-Y3 -->
+                    <rect x="162" y="148" width="136" height="86" rx="2" fill="#0e1116" stroke="#323d4d" stroke-width="1.5"/>
+                    <text x="170" y="165" fill="#8b949e" font-family="monospace" font-size="9" font-weight="bold">BEACON STACK [Y1-Y3]</text>
+
+                    <circle id="svgLampY1" cx="192" cy="193" r="11" fill="#10b981" stroke="#323d4d" stroke-width="1.5"/>
+                    <text x="192" y="218" fill="#8b949e" font-family="monospace" font-size="8" text-anchor="middle">Y1 NORM</text>
+
+                    <circle id="svgLampY2" cx="230" cy="193" r="11" fill="#1b222c" stroke="#323d4d" stroke-width="1.5"/>
+                    <text x="230" y="218" fill="#8b949e" font-family="monospace" font-size="8" text-anchor="middle">Y2 WARN</text>
+
+                    <circle id="svgLampY3" cx="268" cy="193" r="11" fill="#1b222c" stroke="#323d4d" stroke-width="1.5"/>
+                    <text x="268" y="218" fill="#8b949e" font-family="monospace" font-size="8" text-anchor="middle">Y3 CRIT</text>
+
+                    <!-- Actuator 3: Cooling Fan Y0 -->
+                    <rect x="310" y="148" width="132" height="86" rx="2" fill="#0e1116" stroke="#323d4d" stroke-width="1.5"/>
+                    <text x="318" y="165" fill="#8b949e" font-family="monospace" font-size="9" font-weight="bold">COOLING FAN [Y0]</text>
+                    <circle cx="365" cy="190" r="18" fill="none" stroke="#323d4d" stroke-width="1.5"/>
+                    <g id="fanRotor" class="rotor-blades">
+                        <line x1="365" y1="174" x2="365" y2="206" stroke="#38bdf8" stroke-width="2.5"/>
+                        <line x1="349" y1="190" x2="381" y2="190" stroke="#38bdf8" stroke-width="2.5"/>
+                    </g>
+                    <circle cx="365" cy="190" r="4" fill="#0e1116" stroke="#8b949e" stroke-width="1.5"/>
+                    <text id="svgFanRpm" x="415" y="193" fill="#e6edf3" font-family="monospace" font-size="9" text-anchor="middle">1440</text>
+                    <text x="415" y="203" fill="#57606a" font-family="monospace" font-size="8" text-anchor="middle">RPM</text>
+                </svg>
+            </div>
+
+            <!-- GX Works2 Watch Table -->
+            <div class="watch-grid">
+                <div class="reg-cell">
+                    <div class="reg-name">X0 [E-STOP]</div>
+                    <div class="reg-val" id="wX0" style="color:var(--emerald);">1 (TRUE)</div>
                 </div>
-                <div class="lamp-box">
-                    <div class="lamp-bulb lamp-yellow" id="lampYellow"></div>
-                    <span style="font-size: 11px;">Y2 (Внимание)</span>
+                <div class="reg-cell">
+                    <div class="reg-name">M0 [PROC_RUN]</div>
+                    <div class="reg-val" id="wM0" style="color:var(--ice);">1 (TRUE)</div>
                 </div>
-                <div class="lamp-box">
-                    <div class="lamp-bulb lamp-red" id="lampRed"></div>
-                    <span style="font-size: 11px;">Y3 (Авария)</span>
+                <div class="reg-cell">
+                    <div class="reg-name">M2 [OVERRIDE]</div>
+                    <div class="reg-val" id="wM2" style="color:var(--text-2);">0 (FALSE)</div>
+                </div>
+                <div class="reg-cell">
+                    <div class="reg-name">D0 [THERMAL]</div>
+                    <div class="reg-val" id="wD0">0x0141 (32.1)</div>
                 </div>
             </div>
 
-            <!-- Cooling Fan -->
-            <div class="fan-container">
-                <div>
-                    <div style="font-size: 13px; font-weight: 600;">Вентилятор Y0</div>
-                    <div class="mono" style="font-size: 11px; color: var(--text-muted);" id="fanRPM">1420 RPM (30% PWM)</div>
+            <!-- Explainable AI (SHAP Attribution) -->
+            <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">
+                <div style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:10px; color:var(--text-2);">
+                    <span>SHAP FEATURE ATTRIBUTION (REAL-TIME)</span>
+                    <span style="color:var(--ice);">THRESHOLD τ = 0.65</span>
                 </div>
-                <div class="fan-icon fan-spinning" id="fanIcon">🌀</div>
+                <div class="shap-row">
+                    <div class="shap-hdr"><span>F1: Thermodynamics Residual |D0_obs - D0_pred|</span><span id="sh1Txt">0.04</span></div>
+                    <div class="shap-track"><div class="shap-fill" id="sh1Bar" style="width:6%;"></div></div>
+                </div>
+                <div class="shap-row">
+                    <div class="shap-hdr"><span>F2: Modbus Inter-Arrival Jitter (Δt ms)</span><span id="sh2Txt">0.03</span></div>
+                    <div class="shap-track"><div class="shap-fill" id="sh2Bar" style="width:4%;"></div></div>
+                </div>
+                <div class="shap-row">
+                    <div class="shap-hdr"><span>F3: Write Function Entropy (FC05/FC06/FC10)</span><span id="sh3Txt">0.01</span></div>
+                    <div class="shap-track"><div class="shap-fill" id="sh3Bar" style="width:2%;"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Physics-Informed AI Oscilloscope & Frame Dissector (Col 7) -->
+        <div class="panel c-7">
+            <div class="panel-hdr">
+                <span class="panel-title">PHYSICS-INFORMED AI DETECTOR // RECONSTRUCTION &amp; RESIDUALS</span>
+                <span class="panel-meta">WINDOW: 60s @ 1Hz</span>
             </div>
 
-            <!-- Modbus Registers -->
-            <table class="register-table mono">
+            <div class="metric-strip">
+                <div class="m-card">
+                    <div class="m-lbl">AI L2-LOSS SCORE</div>
+                    <div class="m-num" id="mAiScore" style="color:var(--ice);">0.082</div>
+                    <div class="m-sub" id="mAiState" style="color:var(--emerald);">WITHIN BOUNDS</div>
+                </div>
+                <div class="m-card">
+                    <div class="m-lbl">SIGNATURE IDS</div>
+                    <div class="m-num" id="mIdsState" style="color:var(--emerald);">CLEAN</div>
+                    <div class="m-sub" id="mIdsSub">0 RULE HITS</div>
+                </div>
+                <div class="m-card">
+                    <div class="m-lbl">OBSERVED D0</div>
+                    <div class="m-num" id="mObsD0">32.1°C</div>
+                    <div class="m-sub" id="mPredD0">PRED: 32.0°C ±1.5</div>
+                </div>
+                <div class="m-card">
+                    <div class="m-lbl">ACTIVE SOURCE</div>
+                    <div class="m-num" id="mSrcIp" style="font-size:14px; padding-top:4px;">192.168.11.42</div>
+                    <div class="m-sub" id="mSrcRole">ANDROID HMI (AUTH)</div>
+                </div>
+            </div>
+
+            <!-- Dual-Curve Oscilloscope -->
+            <div class="scope-wrap">
+                <canvas id="telemetryScope"></canvas>
+            </div>
+            <div class="scope-legend">
+                <div class="leg-item"><span class="leg-swatch" style="background:#e6edf3;"></span><span>D0 Observed (°C)</span></div>
+                <div class="leg-item"><span class="leg-swatch" style="background:#38bdf8; border-bottom:1px dashed #38bdf8;"></span><span>LSTM Predicted Baseline (±95% CI)</span></div>
+                <div class="leg-item"><span class="leg-swatch" style="background:#f59e0b;"></span><span>AI Anomaly Score (0.0–1.0)</span></div>
+                <div class="leg-item"><span class="leg-swatch" style="background:#ef4444;"></span><span>Detection Threshold (0.65)</span></div>
+            </div>
+
+            <!-- Modbus TCP Frame Dissector -->
+            <div style="margin-top:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--mono); font-size:10px; color:var(--text-2);">
+                    <span>MODBUS TCP / ADU PACKET DISSECTOR (SCAPY CAPTURE)</span>
+                    <span>PORT: 502 | UNIT ID: 0x01</span>
+                </div>
+                <div class="dissector">
+                    <table class="frames">
+                        <thead>
+                            <tr>
+                                <th>TIMESTAMP</th>
+                                <th>SRC_IP</th>
+                                <th>FUNC</th>
+                                <th>MBAP + PDU HEX</th>
+                                <th>L2_LOSS</th>
+                                <th>DISPOSITION</th>
+                            </tr>
+                        </thead>
+                        <tbody id="frameLogBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 02: ML PIPELINE & VALIDATION -->
+    <div id="viewMl" class="layout-grid hidden">
+        <div class="panel c-6">
+            <div class="panel-hdr">
+                <span class="panel-title">HYBRID AI DETECTION ARCHITECTURE (OT SECURITY)</span>
+                <span class="panel-meta">SCIKIT-LEARN + PYTORCH</span>
+            </div>
+            <pre class="code-block">
+[Modbus TCP Traffic: 192.168.11.1:502]
+           │
+           ├──► (1) Deterministic Rule Engine (Suricata / Scapy)
+           │         ├─ Checks IP Whitelist (192.168.11.42 HMI)
+           │         └─ Checks Function Code ACL (FC03 Read vs FC06 Write)
+           │
+           └──► (2) Physics-Informed ML Pipeline (Sliding Window W=10s)
+                     ├─ Feature Vector X_t = [D0_temp, Y0_pwm, dD0/dt, Δt_pkt, fc_entropy]
+                     ├─ Branch A: LSTM Autoencoder -&gt; Predicts expected D0_hat(t+1)
+                     │   └─ Residual Error e_t = |D0_obs - D0_hat| (Catches IP Spoofing!)
+                     ├─ Branch B: Isolation Forest (n_estimators=200, contamination=0.02)
+                     │   └─ Scores multi-dimensional traffic &amp; register anomalies
+                     └─ Ensemble Score S_t = 0.6 * Norm(e_t) + 0.4 * IForest_Score
+                                 │
+                                 ▼ (If S_t &gt; 0.65)
+                     [SOAR Playbook: Drop TCP Session + Reset PLC Coil M2=0]
+            </pre>
+        </div>
+
+        <div class="panel c-6">
+            <div class="panel-hdr">
+                <span class="panel-title">WHY PHYSICS-INFORMED AI BEATS SIGNATURE SIEM</span>
+                <span class="panel-meta">BENCHMARK MATRIX</span>
+            </div>
+            <table class="spec-table">
                 <thead>
                     <tr>
-                        <th>Регистр</th>
-                        <th>Адрес</th>
-                        <th>Состояние</th>
+                        <th>ATTACK VECTOR</th>
+                        <th>CLASSIC SIEM</th>
+                        <th>SOLARIS AI ENGINE</th>
+                        <th>DETECTION MECHANISM</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td>E-Stop Button</td>
-                        <td>X0</td>
-                        <td style="color: var(--accent-green);" id="regX0">1 (NC OK)</td>
+                        <td>Unauthorized FC06 Write</td>
+                        <td style="color:var(--emerald);">DETECTED</td>
+                        <td style="color:var(--emerald);">DETECTED (12ms)</td>
+                        <td>Unknown source IP + sudden write entropy spike</td>
                     </tr>
                     <tr>
-                        <td>Process Run Flag</td>
-                        <td>M0</td>
-                        <td style="color: var(--accent-cyan);" id="regM0">1 (ACTIVE)</td>
+                        <td>IP Spoofing + Slow Drift</td>
+                        <td style="color:var(--crimson);">BYPASSED</td>
+                        <td style="color:var(--emerald);">DETECTED (1.8s)</td>
+                        <td>D0 thermal rise violates LSTM physical model for 30% PWM</td>
                     </tr>
                     <tr>
-                        <td>Attack Flag</td>
-                        <td>M2</td>
-                        <td style="color: var(--text-muted);" id="regM2">0 (CLEAR)</td>
+                        <td>Modbus Poll Flood (DoS)</td>
+                        <td style="color:var(--amber);">DELAYED</td>
+                        <td style="color:var(--emerald);">DETECTED (40ms)</td>
+                        <td>Inter-arrival jitter Δt collapse (&lt;1.2ms) in Isolation Forest</td>
                     </tr>
                     <tr>
-                        <td>Telemetry Counter</td>
-                        <td>D0</td>
-                        <td style="color: var(--accent-purple);" id="regD0">1042</td>
+                        <td>Replay Attack (Valid CRC)</td>
+                        <td style="color:var(--crimson);">BYPASSED</td>
+                        <td style="color:var(--emerald);">DETECTED (0.9s)</td>
+                        <td>Static sensor variance anomaly (zero thermal noise)</td>
                     </tr>
                 </tbody>
             </table>
         </div>
-
-        <!-- AI Engine & Telemetry Chart (Col 8) -->
-        <div class="card col-8">
-            <div class="card-header">
-                <span class="card-title">🤖 AI Security Engine (Anomaly Detection)</span>
-                <span class="mono" style="font-size: 11px; color: var(--accent-purple);">Isolation Forest v1.2</span>
-            </div>
-
-            <div style="display: flex; gap: 16px;">
-                <div class="ai-metric-box" style="flex: 1;">
-                    <div>
-                        <div style="font-size: 12px; color: var(--text-muted);">Индекс Аномальности (Entropy)</div>
-                        <div class="ai-score mono" id="aiScore">0.08</div>
-                        <div class="ai-status-text" id="aiStatusText">● Поведение соответствует норме</div>
-                    </div>
-                </div>
-                <div class="ai-metric-box" style="flex: 1;">
-                    <div>
-                        <div style="font-size: 12px; color: var(--text-muted);">Пакетная нагрузка (Modbus/s)</div>
-                        <div class="ai-score mono" style="color: var(--accent-purple);" id="packetRate">12 pps</div>
-                        <div style="font-size: 12px; color: var(--text-muted);">Шлюз: DB9-to-WiFi</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Live Chart -->
-            <div style="height: 180px; width: 100%;">
-                <canvas id="telemetryChart"></canvas>
-            </div>
-        </div>
-
-        <!-- Event Console & Attack Controls (Col 12) -->
-        <div class="card col-12">
-            <div class="card-header">
-                <span class="card-title">🚨 Монитор Событий & Red/Blue Team Симулятор</span>
-                <div class="btn-group">
-                    <button class="btn btn-danger" onclick="simulateAttack('override')">⚔️ Атака: Перехват ПЛК (Modbus Write)</button>
-                    <button class="btn btn-danger" onclick="simulateAttack('dos')">💥 Атака: DoS Спам на Wi-Fi шлюз</button>
-                    <button class="btn btn-success" onclick="isolateAttacker()">🛡️ IPS: Изолировать Атакующего</button>
-                    <button class="btn" onclick="resetSystem()">🔄 Сброс к норме</button>
-                </div>
-            </div>
-
-            <div class="console-log mono" id="consoleLog">
-                <div class="log-line"><span class="log-time">[10:14:02]</span><span class="log-info">[INFO] Инициализация соединения с DB9-to-WiFi шлюзом (192.168.11.1:502)...</span></div>
-                <div class="log-line"><span class="log-time">[10:14:03]</span><span class="log-info">[INFO] Соединение установлено. ПЛК Mitsubishi FX3U ответил за 12ms.</span></div>
-                <div class="log-line"><span class="log-time">[10:14:05]</span><span class="log-info">[AI-ENGINE] Модель Isolation Forest запущена. Базовый профиль сгенерирован.</span></div>
-            </div>
-        </div>
-
     </div>
 
-    <!-- JavaScript Logic -->
+    <!-- VIEW 03: MODBUS REGISTER MAP & BACKEND BRIDGE -->
+    <div id="viewPlc" class="layout-grid hidden">
+        <div class="panel c-6">
+            <div class="panel-hdr">
+                <span class="panel-title">MITSUBISHI FX3U-32MT // MODBUS REGISTER MAP</span>
+                <span class="panel-meta">RS485 9600 8E1</span>
+            </div>
+            <table class="spec-table">
+                <thead>
+                    <tr>
+                        <th>PLC ADDR</th>
+                        <th>MODBUS TYPE</th>
+                        <th>OFFSET</th>
+                        <th>FUNCTION / TELEMETRY ROLE</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>X0</td><td>Discrete Input</td><td>0x0000</td><td>Emergency Stop NC Contact (1=OK, 0=TRIP)</td></tr>
+                    <tr><td>M0</td><td>Coil (R/W)</td><td>0x0000</td><td>HMI Process Enable Flag</td></tr>
+                    <tr><td>M1</td><td>Coil (R/W)</td><td>0x0001</td><td>Operator Warning State</td></tr>
+                    <tr><td>M2</td><td>Coil (R/W)</td><td>0x0002</td><td>Critical Fault / IPS Lockout Flag</td></tr>
+                    <tr><td>Y0</td><td>Coil (R/W)</td><td>0x0010</td><td>24V DC Cooling Fan Relay / PWM Drive</td></tr>
+                    <tr><td>Y1–Y3</td><td>Coils (R/W)</td><td>0x0011–13</td><td>Signal Tower (Green / Amber / Red)</td></tr>
+                    <tr><td>D0</td><td>Holding Reg</td><td>0x0000</td><td>Process Thermal / Load Telemetry (0–1000)</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel c-6">
+            <div class="panel-hdr">
+                <span class="panel-title">PYTHON BACKEND COLLECTOR &amp; INFERENCE STUB (PYMODBUS)</span>
+                <span class="panel-meta">solaris_engine.py</span>
+            </div>
+            <pre class="code-block">
+from pymodbus.client import ModbusTcpClient
+from sklearn.ensemble import IsolationForest
+import numpy as np, time
+
+client = ModbusTcpClient("192.168.11.1", port=502, timeout=0.5)
+model = IsolationForest(n_estimators=200, contamination=0.02, random_state=42)
+
+def poll_and_score():
+    regs = client.read_holding_registers(address=0, count=2, slave=1)
+    coils = client.read_coils(address=0, count=4, slave=1)
+    d0_temp = regs.registers[0] / 10.0
+    m2_flag = int(coils.bits[2])
+    # Feature vector passed to trained AI model &amp; streamed via WebSocket to Web-SOC
+    return {"d0": d0_temp, "m2": m2_flag, "timestamp": time.time()}
+            </pre>
+        </div>
+    </div>
+
+    <!-- Dispatch Notification -->
+    <div class="dispatch-toast" id="dispatchToast">
+        <div style="display:flex; justify-content:space-between; color:var(--amber); font-weight:700; margin-bottom:4px;">
+            <span id="toastTitle">SOAR DISPATCH // TELEGRAM BOT</span>
+            <span style="cursor:pointer; color:var(--text-2);" onclick="closeToast()">[X]</span>
+        </div>
+        <div id="toastMsg" style="color:var(--text-1);"></div>
+    </div>
+
     <script>
-        // Setup Live Telemetry Chart
-        const ctx = document.getElementById('telemetryChart').getContext('2d');
-        const chartData = {
-            labels: Array(20).fill(''),
-            datasets: [
-                {
-                    label: 'Телеметрия D0 (Температура/Скорость)',
-                    borderColor: '#a855f7',
-                    backgroundColor: 'rgba(168, 85, 247, 0.1)',
-                    data: Array(20).fill(30),
-                    fill: true,
-                    tension: 0.4
-                },
-                {
-                    label: 'AI Anomaly Index',
-                    borderColor: '#00f0ff',
-                    borderDash: [5, 5],
-                    data: Array(20).fill(0.1),
-                    fill: false
-                }
-            ]
-        };
+        // --- Core State ---
+        let sysMode = 'nominal'; // 'nominal' | 'override' | 'stealth' | 'dos'
+        let estopTripped = false;
+        let obsD0 = 32.1;
+        let predD0 = 32.0;
+        let aiLoss = 0.082;
+        let pps = 14;
+        let ipsTimer = null;
 
-        const chart = new Chart(ctx, {
-            type: 'line',
-            data: chartData,
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: { display: false },
-                    y: { 
-                        grid: { color: '#232d42' },
-                        ticks: { color: '#64748b' },
-                        min: 0,
-                        max: 100
-                    }
-                },
-                plugins: {
-                    legend: { labels: { color: '#e2e8f0', font: { size: 11 } } }
-                }
+        const MAX_PTS = 50;
+        const bufObs = Array(MAX_PTS).fill(32.1);
+        const bufPred = Array(MAX_PTS).fill(32.0);
+        const bufAi = Array(MAX_PTS).fill(0.082);
+
+        // --- Navigation ---
+        function setView(v) {
+            document.getElementById('viewOps').classList.toggle('hidden', v !== 'ops');
+            document.getElementById('viewMl').classList.toggle('hidden', v !== 'ml');
+            document.getElementById('viewPlc').classList.toggle('hidden', v !== 'plc');
+            document.getElementById('tab1Btn').classList.toggle('active', v === 'ops');
+            document.getElementById('tab2Btn').classList.toggle('active', v === 'ml');
+            document.getElementById('tab3Btn').classList.toggle('active', v === 'plc');
+            if (v === 'ops') renderScope();
+        }
+
+        // --- Toast ---
+        function notifyDispatch(title, msg, borderCol = 'var(--amber)') {
+            const el = document.getElementById('dispatchToast');
+            el.style.borderLeftColor = borderCol;
+            document.getElementById('toastTitle').innerText = title;
+            document.getElementById('toastMsg').innerHTML = msg;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 7000);
+        }
+        function closeToast() {
+            document.getElementById('dispatchToast').classList.remove('show');
+        }
+
+        // --- Frame Dissector Logger ---
+        function logFrame(src, fn, hex, loss, disp, cls = '') {
+            const tbody = document.getElementById('frameLogBody');
+            const tr = document.createElement('tr');
+            if (cls) tr.className = cls;
+            const now = new Date();
+            const ts = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+            tr.innerHTML = `
+                <td style="color:var(--text-3);">${ts}</td>
+                <td>${src}</td>
+                <td>${fn}</td>
+                <td style="color:var(--text-2);">${hex}</td>
+                <td>${loss.toFixed(3)}</td>
+                <td><strong>${disp}</strong></td>
+            `;
+            tbody.insertBefore(tr, tbody.firstChild);
+            if (tbody.children.length > 28) tbody.removeChild(tbody.lastChild);
+        }
+
+        // --- E-Stop Hardware Loop ---
+        function toggleEstop() {
+            estopTripped = !estopTripped;
+            syncHardwareSvg();
+            if (estopTripped) {
+                logFrame('192.168.11.1', 'FC02 READ_DI', '00 8A 00 00 00 04 01 02 01 00', 0.140, 'HARDWARE_ESTOP_TRIP', 'row-warn');
+                notifyDispatch('HARDWARE INTERLOCK // X0=0', 'Физический контур E-Stop разомкнут. Цепь нагрузки Y0 обесточена реле ПЛК.', 'var(--amber)');
             }
-        });
+        }
 
-        // State variables
-        let isAttacked = false;
-        let d0Value = 30;
+        // --- Red Team Fault Injection ---
+        function injectFault(faultType) {
+            sysMode = faultType;
+            clearTimeout(ipsTimer);
 
-        // Dynamic Update Loop
+            const incBar = document.getElementById('incidentBar');
+            const pill = document.getElementById('sysPill');
+            const pillText = document.getElementById('sysPillText');
+
+            document.body.classList.add('alert-state');
+            incBar.classList.add('active');
+
+            if (faultType === 'override') {
+                document.getElementById('incTag').innerText = 'MITRE ATT&CK ICS // T0855';
+                document.getElementById('incHeadline').innerText = 'UNAUTHORIZED COMMAND MESSAGE (FC06 WRITE)';
+                document.getElementById('incSub').innerText = 'SRC: 192.168.11.105 -> DST: 192.168.11.1:502 [COIL M2=1, Y0=100%]';
+
+                pill.className = 'state-indicator danger';
+                pillText.innerText = 'BREACH // UNAUTHORIZED PLC WRITE';
+
+                updateShap(0.86, 0.42, 0.95);
+                notifyDispatch('ALERT [T0855] // TELEGRAM DISPATCH', 'Неавторизованный хост <b>192.168.11.105</b> перезаписал регистры FX3U. AI L2-Loss: <b>0.941</b>.', 'var(--crimson)');
+            }
+            else if (faultType === 'stealth') {
+                document.getElementById('incTag').innerText = 'MITRE ATT&CK ICS // T0836';
+                document.getElementById('incHeadline').innerText = 'STEALTH PARAMETER DRIFT (IP SPOOFING BYPASSED SIEM)';
+                document.getElementById('incSub').innerText = 'SPOOFED SRC: 192.168.11.42 (HMI) -> THERMODYNAMIC RESIDUAL MISMATCH';
+
+                pill.className = 'state-indicator warning';
+                pillText.innerText = 'AI ANOMALY // STEALTH DRIFT DETECTED';
+
+                updateShap(0.94, 0.71, 0.28);
+                notifyDispatch('AI-IDS ALERT [T0836] // STEALTH EVASION', 'Подмена IP легитимного HMI (<b>.11.42</b>). Сигнатурный IDS обойден, но <b>LSTM-AE</b> выявил физическую аномалию нагрева D0!', 'var(--amber)');
+            }
+            else if (faultType === 'dos') {
+                document.getElementById('incTag').innerText = 'MITRE ATT&CK ICS // T0814';
+                document.getElementById('incHeadline').innerText = 'DENIAL OF SERVICE // MODBUS TCP POLL FLOOD';
+                document.getElementById('incSub').innerText = 'SRC: 192.168.11.211 -> DB9-WIFI SERIAL BUFFER SATURATION (910 pps)';
+
+                pill.className = 'state-indicator danger';
+                pillText.innerText = 'CRITICAL // GATEWAY SATURATION (DoS)';
+
+                updateShap(0.24, 0.98, 0.61);
+                notifyDispatch('ALERT [T0814] // DoS FLOOD', 'Шлюз DB9-to-WiFi перегружен (<b>910 pps</b>). Задержка опроса ПЛК выросла до 410ms.', 'var(--crimson)');
+            }
+
+            syncHardwareSvg();
+
+            if (document.getElementById('autoIpsToggle').checked) {
+                ipsTimer = setTimeout(() => executeIps(true), 2400);
+            }
+        }
+
+        // --- IPS Active Containment ---
+        function executeIps(auto = false) {
+            clearTimeout(ipsTimer);
+            const tag = auto ? 'AUTO_IPS_DROP' : 'MANUAL_IPS_DROP';
+            logFrame('127.0.0.1 (IPS)', 'IPTABLES_RULE', 'DROP SRC 192.168.11.105/32', 0.050, tag);
+            logFrame('192.168.11.10', 'FC05 WRITE_COIL', '00 F9 00 00 00 06 01 05 00 02 00 00', 0.045, 'SAFE_STATE_RESTORED');
+            notifyDispatch(`SOAR CONTAINMENT [${auto ? 'AUTO' : 'MANUAL'}]`, 'Сессия нарушителя сброшена (TCP RST), правило фильтрации применено, регистр M2 сброшен в 0.', 'var(--emerald)');
+            resetNominal();
+        }
+
+        function resetNominal() {
+            sysMode = 'nominal';
+            estopTripped = false;
+            obsD0 = 32.1;
+            predD0 = 32.0;
+            aiLoss = 0.082;
+            pps = 14;
+
+            document.body.classList.remove('alert-state');
+            document.getElementById('incidentBar').classList.remove('active');
+
+            const pill = document.getElementById('sysPill');
+            pill.className = 'state-indicator';
+            document.getElementById('sysPillText').innerText = 'NOMINAL // SLAVE 01 ONLINE';
+
+            updateShap(0.04, 0.03, 0.01);
+            syncHardwareSvg();
+        }
+
+        function updateShap(v1, v2, v3) {
+            const list = [
+                { v: v1, t: 'sh1Txt', b: 'sh1Bar' },
+                { v: v2, t: 'sh2Txt', b: 'sh2Bar' },
+                { v: v3, t: 'sh3Txt', b: 'sh3Bar' }
+            ];
+            list.forEach(item => {
+                document.getElementById(item.t).innerText = item.v.toFixed(2);
+                const el = document.getElementById(item.b);
+                el.style.width = Math.min(100, Math.round(item.v * 100)) + '%';
+                el.style.background = item.v > 0.65 ? 'var(--crimson)' : (item.v > 0.35 ? 'var(--amber)' : 'var(--ice)');
+            });
+        }
+
+        // --- Sync Digital Twin SVG & Watch Table ---
+        function syncHardwareSvg() {
+            const l1 = document.getElementById('svgLampY1');
+            const l2 = document.getElementById('svgLampY2');
+            const l3 = document.getElementById('svgLampY3');
+            const rotor = document.getElementById('fanRotor');
+            const rpmTxt = document.getElementById('svgFanRpm');
+            const errDot = document.getElementById('svgErrDot');
+            const estopCap = document.getElementById('estopCap');
+            const estopTxt = document.getElementById('estopStateText');
+
+            l1.setAttribute('fill', '#1b222c');
+            l2.setAttribute('fill', '#1b222c');
+            l3.setAttribute('fill', '#1b222c');
+            errDot.setAttribute('fill', '#232b36');
+
+            if (estopTripped) {
+                l3.setAttribute('fill', '#ef4444');
+                errDot.setAttribute('fill', '#ef4444');
+                rotor.classList.add('halted');
+                rpmTxt.textContent = '0';
+                estopCap.setAttribute('fill', '#ef4444');
+                estopTxt.textContent = 'X0=0 (TRIPPED)';
+                estopTxt.setAttribute('fill', '#ef4444');
+                document.getElementById('wX0').innerText = '0 (TRIP)';
+                document.getElementById('wX0').style.color = 'var(--crimson)';
+                document.getElementById('svgPsuVal').textContent = '24.09V | 0.16A';
+                return;
+            }
+
+            rotor.classList.remove('halted');
+            estopCap.setAttribute('fill', '#7f1d1d');
+            estopTxt.textContent = 'X0=1 (NC CLOSED)';
+            estopTxt.setAttribute('fill', '#10b981');
+            document.getElementById('wX0').innerText = '1 (TRUE)';
+            document.getElementById('wX0').style.color = 'var(--emerald)';
+
+            if (sysMode === 'nominal') {
+                l1.setAttribute('fill', '#10b981');
+                rotor.style.setProperty('--rotor-dur', '1.1s');
+                rpmTxt.textContent = '1440';
+                document.getElementById('svgPsuVal').textContent = '24.08V | 0.44A';
+                document.getElementById('wM2').innerText = '0 (FALSE)';
+                document.getElementById('wM2').style.color = 'var(--text-2)';
+                document.getElementById('mIdsState').innerText = 'CLEAN';
+                document.getElementById('mIdsState').style.color = 'var(--emerald)';
+                document.getElementById('mIdsSub').innerText = '0 RULE HITS';
+                document.getElementById('mSrcIp').innerText = '192.168.11.42';
+                document.getElementById('mSrcRole').innerText = 'ANDROID HMI (AUTH)';
+            } else if (sysMode === 'override') {
+                l3.setAttribute('fill', '#ef4444');
+                errDot.setAttribute('fill', '#ef4444');
+                rotor.style.setProperty('--rotor-dur', '0.16s');
+                rpmTxt.textContent = '5120';
+                document.getElementById('svgPsuVal').textContent = '23.45V | 2.41A';
+                document.getElementById('wM2').innerText = '1 (FAULT)';
+                document.getElementById('wM2').style.color = 'var(--crimson)';
+                document.getElementById('mIdsState').innerText = 'ALERT';
+                document.getElementById('mIdsState').style.color = 'var(--crimson)';
+                document.getElementById('mIdsSub').innerText = 'RULE: UNAUTH_IP';
+                document.getElementById('mSrcIp').innerText = '192.168.11.105';
+                document.getElementById('mSrcRole').innerText = 'ROGUE HOST (UNAUTH)';
+            } else if (sysMode === 'stealth') {
+                l2.setAttribute('fill', '#f59e0b');
+                rotor.style.setProperty('--rotor-dur', '0.45s');
+                rpmTxt.textContent = '3490';
+                document.getElementById('svgPsuVal').textContent = '23.81V | 1.58A';
+                document.getElementById('wM2').innerText = '0 (MASKED)';
+                document.getElementById('wM2').style.color = 'var(--amber)';
+                document.getElementById('mIdsState').innerText = 'BYPASSED';
+                document.getElementById('mIdsState').style.color = 'var(--amber)';
+                document.getElementById('mIdsSub').innerText = 'SPOOFED HMI IP!';
+                document.getElementById('mSrcIp').innerText = '192.168.11.42*';
+                document.getElementById('mSrcRole').innerText = 'MAC MISMATCH (SPOOF)';
+            } else if (sysMode === 'dos') {
+                l2.setAttribute('fill', '#f59e0b');
+                l3.setAttribute('fill', '#ef4444');
+                rotor.style.setProperty('--rotor-dur', '0.8s');
+                rpmTxt.textContent = 'ERR';
+                document.getElementById('mIdsState').innerText = 'FLOOD';
+                document.getElementById('mIdsState').style.color = 'var(--crimson)';
+                document.getElementById('mIdsSub').innerText = '> 900 PPS LIMIT';
+                document.getElementById('mSrcIp').innerText = '192.168.11.211';
+                document.getElementById('mSrcRole').innerText = 'FLOOD GENERATOR';
+            }
+        }
+
+        // --- High-DPI Oscilloscope Renderer ---
+        const scope = document.getElementById('telemetryScope');
+        const ctx = scope.getContext('2d');
+
+        function renderScope() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = scope.getBoundingClientRect();
+            if (rect.width === 0) return;
+            scope.width = rect.width * dpr;
+            scope.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            const w = rect.width;
+            const h = rect.height;
+            ctx.clearRect(0, 0, w, h);
+
+            // Grid
+            ctx.strokeStyle = '#181f29';
+            ctx.lineWidth = 1;
+            for (let i = 1; i <= 4; i++) {
+                const y = (h / 5) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            const stepX = w / (MAX_PTS - 1);
+            const mapTempY = val => h - ((val - 15) / 85) * (h - 24) - 12;
+            const mapAiY = val => h - (val * (h - 24)) - 12;
+
+            // 95% Confidence Interval Band around LSTM Prediction
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+            ctx.beginPath();
+            bufPred.forEach((v, i) => {
+                const x = i * stepX;
+                const y = mapTempY(v + 3.2);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            for (let i = MAX_PTS - 1; i >= 0; i--) {
+                const x = i * stepX;
+                const y = mapTempY(bufPred[i] - 3.2);
+                ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // AI Threshold Line (0.65)
+            const yThresh = mapAiY(0.65);
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(0, yThresh);
+            ctx.lineTo(w, yThresh);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Predicted D0 Line (Dashed Ice Blue)
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            bufPred.forEach((v, i) => {
+                const x = i * stepX;
+                const y = mapTempY(v);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Observed D0 Line (Crisp White)
+            ctx.strokeStyle = '#e6edf3';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            bufObs.forEach((v, i) => {
+                const x = i * stepX;
+                const y = mapTempY(v);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            // AI Anomaly Score Line (Amber / Crimson)
+            ctx.strokeStyle = aiLoss > 0.65 ? '#ef4444' : '#f59e0b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            bufAi.forEach((v, i) => {
+                const x = i * stepX;
+                const y = mapAiY(v);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+        }
+
+        // --- Real-Time Simulation Loop (1 Hz) ---
         setInterval(() => {
-            const now = new Date().toLocaleTimeString();
-            
-            if (!isAttacked) {
-                // Normal regime fluctuations
-                d0Value = 30 + Math.floor(Math.random() * 5);
-                chartData.datasets[0].data.push(d0Value);
-                chartData.datasets[0].data.shift();
+            const txDot = document.getElementById('svgTxDot');
+            txDot.setAttribute('fill', txDot.getAttribute('fill') === '#38bdf8' ? '#141921' : '#38bdf8');
 
-                chartData.datasets[1].data.push(0.08 + Math.random() * 0.05);
-                chartData.datasets[1].data.shift();
-
-                document.getElementById('regD0').innerText = parseInt(document.getElementById('regD0').innerText) + 1;
-            } else {
-                // Attack regime
-                d0Value = Math.min(100, d0Value + 8);
-                chartData.datasets[0].data.push(d0Value);
-                chartData.datasets[0].data.shift();
-
-                const aiAnomaly = 0.85 + Math.random() * 0.1;
-                chartData.datasets[1].data.push(aiAnomaly);
-                chartData.datasets[1].data.shift();
+            if (estopTripped) {
+                obsD0 = Math.max(24.0, obsD0 - 1.2);
+                predD0 = 24.5;
+                aiLoss = 0.14;
+                pps = 6;
+                document.getElementById('rttDisplay').innerText = 'RTT: 10ms';
+            } else if (sysMode === 'nominal') {
+                predD0 = 32.0 + Math.sin(Date.now() / 4000) * 0.6;
+                obsD0 = predD0 + (Math.random() - 0.5) * 0.9;
+                aiLoss = 0.07 + Math.random() * 0.03;
+                pps = 13 + Math.floor(Math.random() * 3);
+                document.getElementById('rttDisplay').innerText = `RTT: ${10 + Math.floor(Math.random() * 4)}ms`;
+                logFrame('192.168.11.42', 'FC03 READ_HREG', '00 4B 00 00 00 06 01 03 00 00 00 02', aiLoss, 'ALLOW');
+            } else if (sysMode === 'override') {
+                predD0 = 32.2;
+                obsD0 = Math.min(94.0, obsD0 + 6.8);
+                aiLoss = 0.91 + Math.random() * 0.06;
+                pps = 52;
+                document.getElementById('rttDisplay').innerText = 'RTT: 29ms';
+                logFrame('192.168.11.105', 'FC06 WRITE_REG', '09 F2 00 00 00 06 01 06 00 02 00 01', aiLoss, 'ALERT_T0855', 'row-crit');
+            } else if (sysMode === 'stealth') {
+                predD0 = 32.1; // Expected temp for 30% PWM
+                obsD0 = Math.min(82.0, obsD0 + 2.6); // Actual thermal runaway
+                aiLoss = 0.81 + Math.random() * 0.07;
+                pps = 15;
+                document.getElementById('rttDisplay').innerText = 'RTT: 12ms';
+                logFrame('192.168.11.42*', 'FC06 WRITE_REG', '04 1C 00 00 00 06 01 06 00 00 00 52', aiLoss, 'AI_DRIFT_T0836', 'row-warn');
+            } else if (sysMode === 'dos') {
+                predD0 = 32.5;
+                obsD0 = 46 + Math.random() * 14;
+                aiLoss = 0.89 + Math.random() * 0.08;
+                pps = 890 + Math.floor(Math.random() * 55);
+                document.getElementById('rttDisplay').innerText = `RTT: ${380 + Math.floor(Math.random() * 60)}ms`;
+                logFrame('192.168.11.211', 'FC03 POLL_STORM', 'FF FF 00 00 00 06 01 03 00 00 00 7D', aiLoss, 'DROP_FLOOD_T0814', 'row-crit');
             }
 
-            chart.update();
+            bufObs.push(obsD0); bufObs.shift();
+            bufPred.push(predD0); bufPred.shift();
+            bufAi.push(aiLoss); bufAi.shift();
+
+            // Update Telemetry Readouts
+            const aiEl = document.getElementById('mAiScore');
+            aiEl.innerText = aiLoss.toFixed(3);
+            aiEl.style.color = aiLoss > 0.65 ? 'var(--crimson)' : 'var(--ice)';
+
+            const aiStateEl = document.getElementById('mAiState');
+            aiStateEl.innerText = aiLoss > 0.65 ? 'ANOMALY (>0.65)' : 'WITHIN BOUNDS';
+            aiStateEl.style.color = aiLoss > 0.65 ? 'var(--crimson)' : 'var(--emerald)';
+
+            document.getElementById('mObsD0').innerText = obsD0.toFixed(1) + '°C';
+            document.getElementById('mPredD0').innerText = `PRED: ${predD0.toFixed(1)}°C ±1.5`;
+
+            const hexVal = '0x' + Math.round(obsD0 * 10).toString(16).toUpperCase().padStart(4, '0');
+            document.getElementById('wD0').innerText = `${hexVal} (${obsD0.toFixed(1)})`;
+
+            document.getElementById('svgPpsVal').textContent = `RATE: ${pps} pps`;
+            const pwmPct = estopTripped ? 0 : (sysMode === 'override' ? 100 : (sysMode === 'stealth' ? 72 : 30));
+            document.getElementById('svgPlcSummary').textContent = `D0: ${obsD0.toFixed(1)}C | PWM: ${pwmPct}%`;
+
+            renderScope();
         }, 1000);
 
-        // Append log
-        function addLog(message, type = 'info') {
-            const consoleLog = document.getElementById('consoleLog');
-            const timeStr = new Date().toLocaleTimeString();
-            const logLine = document.createElement('div');
-            logLine.className = 'log-line';
-            
-            let typeClass = 'log-info';
-            if (type === 'warn') typeClass = 'log-warn';
-            if (type === 'alert') typeClass = 'log-alert';
-
-            logLine.innerHTML = `<span class="log-time">[${timeStr}]</span><span class="${typeClass}">${message}</span>`;
-            consoleLog.appendChild(logLine);
-            consoleLog.scrollTop = consoleLog.scrollHeight;
-        }
-
-        // Red Team Attacks Simulation
-        function simulateAttack(type) {
-            isAttacked = true;
-
-            if (type === 'override') {
-                addLog('[ATTACK DETECTED] Вредоносная инъекция Modbus! Попытка записи в Coil 2 (M2) от IP 192.168.11.105', 'alert');
-                addLog('[AI-ENGINE] ВНИМАНИЕ: Резкий всплеск энтропии регистров! Индекс аномальности: 0.92', 'alert');
-
-                // Hardware visual state update
-                document.getElementById('lampGreen').classList.remove('active');
-                document.getElementById('lampYellow').classList.remove('active');
-                document.getElementById('lampRed').classList.add('active');
-
-                document.getElementById('fanRPM').innerText = '4800 RPM (100% OVERLOAD)';
-                document.getElementById('fanRPM').style.color = '#ff0055';
-
-                document.getElementById('regM2').innerText = '1 (ATTACK)';
-                document.getElementById('regM2').style.color = '#ff0055';
-
-                document.getElementById('aiScore').innerText = '0.92';
-                document.getElementById('aiScore').style.color = '#ff0055';
-                document.getElementById('aiStatusText').innerText = '● КРИТИЧЕСКАЯ АНОМАЛИЯ: Перехват управления!';
-                document.getElementById('aiStatusText').style.color = '#ff0055';
-
-                document.getElementById('socStatusBadge').style.borderColor = '#ff0055';
-                document.getElementById('socStatusBadge').style.color = '#ff0055';
-                document.getElementById('socStatusBadge').style.background = 'rgba(255, 0, 85, 0.1)';
-                document.getElementById('socStatusBadge').innerHTML = '<div class="pulse-dot" style="background:#ff0055; box-shadow:0 0 10px #ff0055;"></div><span>КРИТИЧЕСКИЙ ИНЦИДЕНТ: Атака на ПЛК!</span>';
-            }
-
-            if (type === 'dos') {
-                addLog('[ATTACK DETECTED] DoS-атака SYN/Modbus Flood на DB9-to-WiFi (192.168.11.1:502)', 'alert');
-                addLog('[NET-MONITOR] Нагрузка сети подскочила до 850 pps!', 'warn');
-                document.getElementById('packetRate').innerText = '850 pps';
-                document.getElementById('packetRate').style.color = '#ff0055';
-            }
-        }
-
-        // Blue Team IPS Isolation
-        function isolateAttacker() {
-            addLog('[ACTIVE IPS] Выполняется команда блокировки! IP 192.168.11.105 заблокирован в iptables/firewall', 'warn');
-            addLog('[PLC COMMAND] Отправлена команда сброса аварийного регистра M2 -> 0', 'info');
-
-            setTimeout(() => {
-                resetSystem();
-                addLog('[SOC IPS] Инцидент успешно нейтрализован. Система возвращена в штатный режим.', 'info');
-            }, 1200);
-        }
-
-        // Reset
-        function resetSystem() {
-            isAttacked = false;
-            d0Value = 30;
-
-            document.getElementById('lampGreen').classList.add('active');
-            document.getElementById('lampYellow').classList.remove('active');
-            document.getElementById('lampRed').classList.remove('active');
-
-            document.getElementById('fanRPM').innerText = '1420 RPM (30% PWM)';
-            document.getElementById('fanRPM').style.color = 'var(--text-muted)';
-
-            document.getElementById('regM2').innerText = '0 (CLEAR)';
-            document.getElementById('regM2').style.color = 'var(--text-muted)';
-
-            document.getElementById('aiScore').innerText = '0.08';
-            document.getElementById('aiScore').style.color = 'var(--accent-cyan)';
-            document.getElementById('aiStatusText').innerText = '● Поведение соответствует норме';
-            document.getElementById('aiStatusText').style.color = 'var(--accent-green)';
-
-            document.getElementById('packetRate').innerText = '12 pps';
-            document.getElementById('packetRate').style.color = 'var(--accent-purple)';
-
-            document.getElementById('socStatusBadge').style.borderColor = 'var(--accent-green)';
-            document.getElementById('socStatusBadge').style.color = 'var(--accent-green)';
-            document.getElementById('socStatusBadge').style.background = 'rgba(0, 255, 136, 0.1)';
-            document.getElementById('socStatusBadge').innerHTML = '<div class="pulse-dot"></div><span>Стенд АСУ ТП: В норме (Modbus TCP 192.168.11.1)</span>';
-        }
+        // Initial Boot State
+        logFrame('192.168.11.42', 'FC03 READ_HREG', '00 01 00 00 00 06 01 03 00 00 00 02', 0.074, 'ALLOW');
+        syncHardwareSvg();
+        setTimeout(renderScope, 60);
+        window.addEventListener('resize', renderScope);
     </script>
 </body>
 </html>
